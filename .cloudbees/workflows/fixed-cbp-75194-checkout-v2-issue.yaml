@@ -19,7 +19,7 @@
           shell: sh
           run: |
             checkout \
-              "--repository=https://bitbucket.org/cb-test-bb/checkout-v2-testing" \
+              "--repository=https://github.com/vikiatcloudbees/sample-test-app" \
               "--ref=" \
               "--cloudbees-api-token=${{ cloudbees.api.token }}" \
               "--cloudbees-api-url=${{ cloudbees.api.url }}" \
