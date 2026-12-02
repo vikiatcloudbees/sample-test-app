@@ -1,0 +1,51 @@
+  apiVersion: automation.cloudbees.io/v1alpha1
+  kind: workflow
+  name: fixed-CBP-75194-checkout-v2-issue
+  on:
+    pull_request:
+      branches:
+        - main
+    workflow_dispatch:
+  jobs:
+    checkout:
+      steps:
+        # No `ref`, no workaround: this is the failing shape from the ticket.
+        - name: checkout v2 from the fix branch
+          id: checkout
+          uses: docker://020229604682.dkr.ecr.us-east-1.amazonaws.com/actions/cloudbees-io-checkout@sha256:848a1090dd1e6b0e4ce6d4cb190fbabc4bcf43baeeed5c7005c75427141fe0e1
+          env:
+            CLOUDBEES_EVENT_PATH: /cloudbees/event.json
+            RUNNER_DEBUG: "1"
+          shell: sh
+          run: |
+            checkout \
+              "--repository=https://github.com/vikiatcloudbees/sample-test-app" \
+              "--ref=" \
+              "--cloudbees-api-token=${{ cloudbees.api.token }}" \
+              "--cloudbees-api-url=${{ cloudbees.api.url }}" \
+              "--ssh-key=" \
+              "--ssh-known-hosts=" \
+              "--ssh-strict=true" \
+              "--persist-credentials=true" \
+              "--path=" \
+              "--clean=true" \
+              "--fetch-depth=0" \
+              "--lfs=false" \
+              "--submodules=false" \
+              "--set-safe-directory=true"            
+
+        - name: Verify the merge commit was checked out
+          uses: docker://alpine/git:v2.49.1
+          run: |
+            set -x
+            git log -1 --format='%H subject=%s'
+            git status --short --branch
+            git cat-file -p HEAD
+            # a local merge commit records two parents (base and PR head), even in a shallow clone
+            [ "$(git cat-file -p HEAD | grep -c '^parent ')" -eq 2 ]
+
+        - name: Show event
+          uses: docker://alpine/git:v2.49.1
+          env:
+            CLOUDBEES_EVENT_PATH: /cloudbees/event.json
+          run: cat "$CLOUDBEES_EVENT_PATH"
